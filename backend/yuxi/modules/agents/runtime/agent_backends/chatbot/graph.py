@@ -4,7 +4,7 @@ from langchain.agents import create_agent
 from yuxi.infrastructure.postgres.checkpointer import get_langgraph_checkpointer
 from yuxi.infrastructure.postgres.manager import pg_manager
 from yuxi.modules.agents.runtime.agent_backends.chatbot.context import ChatBotContext
-from yuxi.modules.agents.runtime.agent_backends.chatbot.prompt import build_prompt_with_context
+from yuxi.modules.agents.runtime.agent_backends.chatbot.prompt import WORKFLOW_DESIGNER_SLUG, build_prompt_with_context
 from yuxi.modules.agents.runtime.agent_backends.chatbot.state import ChatBotState
 from yuxi.modules.agents.runtime.base import BaseAgent
 from yuxi.modules.agents.runtime.checkpoint_cleanup import CheckpointCleanupModel
@@ -35,32 +35,34 @@ from yuxi.modules.workspace.runtime_paths import runtime_workdir_path
 
 async def _build_middlewares(context, backend, *, cleanup_model=None):
     """构建中间件列表"""
+    workflow_designer = getattr(context, "agent_slug", None) == WORKFLOW_DESIGNER_SLUG
     middlewares = [
         # 最外层隔离普通工具异常，保留取消与 interrupt 的传播。
         ToolErrorGuardMiddleware(),
     ]
     # 图片落盘在 Guard 内层，发布的结果携带保存路径。没有 Workdir 时工厂返回 None。
-    tool_media_middleware = create_tool_media_middleware(context)
+    tool_media_middleware = None if workflow_designer else create_tool_media_middleware(context)
     if tool_media_middleware:
         middlewares.append(tool_media_middleware)
-    middlewares.extend(
-        [
-            SteerMiddleware(),
-            create_agent_filesystem_middleware(
-                getattr(context, "tool_token_limit", DEFAULT_TOOL_RESULT_EVICTION_K_TOKENS) * 1024,
-                backend=backend,
-            ),
-            SkillsMiddleware(),
-            PluginLoaderMiddleware(),
-        ]
-    )
-    selected_plugins = set(getattr(context, "plugins", []))
-    middlewares.extend(PluginMiddleware(plugin) for plugin in get_plugins() if plugin.plugin_id in selected_plugins)
+    middlewares.append(SteerMiddleware())
+    if not workflow_designer:
+        middlewares.extend(
+            [
+                create_agent_filesystem_middleware(
+                    getattr(context, "tool_token_limit", DEFAULT_TOOL_RESULT_EVICTION_K_TOKENS) * 1024,
+                    backend=backend,
+                ),
+                SkillsMiddleware(),
+                PluginLoaderMiddleware(),
+            ]
+        )
+        selected_plugins = set(getattr(context, "plugins", []))
+        middlewares.extend(PluginMiddleware(plugin) for plugin in get_plugins() if plugin.plugin_id in selected_plugins)
     memory_middleware = None if cleanup_model else await create_memory_middleware(context)
     if memory_middleware:
         middlewares.append(memory_middleware)
     # 清理只调用状态 API，也必须保留持久 checkpoint 的协作节点和通道。
-    cooperation_middleware = create_cooperation_middleware(context)
+    cooperation_middleware = None if workflow_designer else create_cooperation_middleware(context)
     if cooperation_middleware:
         middlewares.append(cooperation_middleware)
     middlewares.extend(
@@ -113,7 +115,8 @@ class ChatbotAgent(BaseAgent):
         else:
             if not getattr(context, "_runtime_prepared", False):
                 raise ValueError("构图需要已准备的 Context")
-            await sync_agent_context_skills(context)
+            if getattr(context, "agent_slug", None) != WORKFLOW_DESIGNER_SLUG:
+                await sync_agent_context_skills(context)
             backend = create_agent_composite_backend(context)
             model = load_chat_model(
                 fully_specified_name=resolve_chat_model_spec(context.model),
@@ -121,7 +124,10 @@ class ChatbotAgent(BaseAgent):
                 uid=context.uid,
                 max_retries=0,
             )
-            tools = await resolve_configured_runtime_tools(context)
+            if getattr(context, "agent_slug", None) == WORKFLOW_DESIGNER_SLUG:
+                tools = []
+            else:
+                tools = await resolve_configured_runtime_tools(context)
             prompt = build_prompt_with_context(context)
             middlewares = await _build_middlewares(context, backend)
         for tool in tools:

@@ -594,11 +594,6 @@
 
     <!-- 页面底部：版权信息等 -->
     <footer class="page-footer">
-      <div class="footer-links">
-        <a href="https://github.com/xerrors" target="_blank">联系我们</a>
-        <span class="divider">|</span>
-        <a href="https://github.com/xerrors/Yuxi" target="_blank">使用帮助</a>
-      </div>
       <div class="copyright">
         &copy; {{ new Date().getFullYear() }} {{ brandName }}. All Rights Reserved.
       </div>
@@ -645,7 +640,7 @@ const handleLoginBgError = () => {
 const brandLogo = computed(() => {
   return infoStore.branding.logo || ''
 })
-const brandName = computed(() => infoStore.branding.name?.trim() || 'Yuxi')
+const brandName = computed(() => infoStore.branding.name?.trim() || 'Devnagri')
 const userAgreementUrl = computed(() => {
   return infoStore.footer?.user_agreement_url?.trim() || ''
 })

@@ -43,7 +43,7 @@ const isAgentView = computed(() => ['AgentComp', 'AgentCompWithThreadId'].includ
 const activeSessionThreadId = computed(() =>
   isAgentView.value ? route.params.thread_id || null : null
 )
-const productName = computed(() => infoStore.branding.name || 'Yuxi')
+const productName = computed(() => infoStore.branding.name || 'Devnagri')
 const visible = computed(() =>
   props.panel ? props.active && (sessionsPinned.value || sessionPeekOpen.value) : props.visible
 )

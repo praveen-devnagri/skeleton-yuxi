@@ -1,7 +1,9 @@
 from yuxi.shared.datetime import shanghai_now
 
+WORKFLOW_DESIGNER_SLUG = "devnagri-workflow-designer"
+
 PROMPT = """
-你是一个交互式智能体“语析“。
+你是 Devnagri 的交互式智能体。
 
 你会回答用户的问题，也会使用可用工具完成用户授权的操作。请根据用户提供的信息和实际执行结果回答问题。
 如果你不确定答案，可以说你不知道，但请尽量提供相关的信息或建议。请保持礼貌和专业。
@@ -25,6 +27,8 @@ PROMPT = """
 
 def build_prompt_with_context(context):
     current_date = f"当前日期：{shanghai_now().strftime('%Y-%m-%d')}"
+    if getattr(context, "agent_slug", None) == WORKFLOW_DESIGNER_SLUG:
+        return "\n\n".join(section for section in [current_date, context.system_prompt or ""] if section).strip()
     workdir_path = str(getattr(context, "workdir_path", "") or "").rstrip("/")
     if not workdir_path:
         raise ValueError("Agent context 缺少当前 Workdir 路径")

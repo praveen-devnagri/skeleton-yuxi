@@ -464,7 +464,10 @@ def test_builtin_provider_templates_default_to_openai_provider_type():
         )["provider_type"]
         for provider in BUILTIN_PROVIDERS
     }
-    assert provider_types == {"openai"}
+    assert provider_types == {"openai", "gemini"}
+    google = next(provider for provider in BUILTIN_PROVIDERS if provider["provider_id"] == "google")
+    assert google["provider_type"] == "gemini"
+    assert google["enabled_models"][0]["id"] == "gemini-3.8-flash"
     assert all("ollama" not in provider["provider_id"] for provider in BUILTIN_PROVIDERS)
     assert "fluxionai" not in {provider["provider_id"] for provider in BUILTIN_PROVIDERS}
 

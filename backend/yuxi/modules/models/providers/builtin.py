@@ -22,13 +22,16 @@ BUILTIN_PROVIDERS: list[dict[str, Any]] = [
     #     "api_key_env": "ANTHROPIC_API_KEY",
     #     "models_endpoint": "https://api.anthropic.com/models",
     # },
-    # {
-    #     "provider_id": "google",
-    #     "display_name": "Google Gemini",
-    #     "base_url": "https://generativelanguage.googleapis.com",
-    #     "api_key_env": "GEMINI_API_KEY",
-    #     "models_endpoint": "https://generativelanguage.googleapis.com/v1beta/models",
-    # },
+    {
+        "provider_id": "google",
+        "display_name": "Google Gemini",
+        "provider_type": "gemini",
+        "base_url": "https://generativelanguage.googleapis.com",
+        "api_key_env": "GEMINI_API_KEY",
+        "models_endpoint": "https://generativelanguage.googleapis.com/v1beta/models",
+        "capabilities": ["chat"],
+        "enabled_models": [{"id": "gemini-3.8-flash", "type": "chat", "display_name": "Gemini 3.8 Flash", "source": "manual"}],
+    },
     {
         "provider_id": "deepseek",
         "display_name": "DeepSeek",

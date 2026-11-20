@@ -64,15 +64,15 @@ def test_option_effective_value_displays_environment_without_secrets(monkeypatch
 
 
 @pytest.mark.parametrize("key", ["default_model", "fast_model"])
-def test_system_chat_model_defaults_to_deepseek_flash(key):
-    """未配置的对话与快速模型使用硅基流动 DeepSeek Flash。"""
-    assert system_options.resolve({})[key] == "siliconflow-cn:deepseek-ai/DeepSeek-V4.1-Flash"
+def test_system_chat_model_defaults_to_gemini_flash(key):
+    """未配置的对话与快速模型使用内置 Gemini Flash。"""
+    assert system_options.resolve({})[key] == "google:gemini-3.8-flash"
 
 
 def test_system_chat_model_defaults_are_enabled_builtin_models():
-    """默认模型必须存在于内置硅基流动模型列表，否则新部署会引用不可用模型。"""
-    siliconflow = next(provider for provider in BUILTIN_PROVIDERS if provider["provider_id"] == "siliconflow-cn")
-    enabled_specs = {f"siliconflow-cn:{model['id']}" for model in siliconflow["enabled_models"]}
+    """默认模型必须存在于内置 Gemini 模型列表。"""
+    google = next(provider for provider in BUILTIN_PROVIDERS if provider["provider_id"] == "google")
+    enabled_specs = {f"google:{model['id']}" for model in google["enabled_models"]}
     resolved = system_options.resolve({})
 
     assert {resolved["default_model"], resolved["fast_model"]} <= enabled_specs

@@ -51,12 +51,12 @@
           <a-alert
             v-else-if="data.state === 'login_required'"
             type="info"
-            message="请先进入 aBridge，使用 Yuxi 账户登录并绑定设备，再刷新列表。"
+            message="请先进入 aBridge，使用 Devnagri 账户登录并绑定设备，再刷新列表。"
             show-icon
           />
           <template v-else>
             <p v-if="!data.devices.length" class="settings-section-description">
-              暂无授权给 Yuxi 的设备。请进入 aBridge 绑定设备或检查连接授权。
+              暂无授权给 Devnagri 的设备。请进入 aBridge 绑定设备或检查连接授权。
             </p>
             <ul v-else class="device-list" aria-label="我的设备">
               <li v-for="device in devices" :key="device.id">

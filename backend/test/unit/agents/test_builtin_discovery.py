@@ -27,8 +27,13 @@ def test_preset_discovery_includes_shipping_roles():
     assert list(found) == [
         "default-chatbot",
         "deep-research",
+        "devnagri-workflow-designer",
         "knowledge-base-qa",
     ]
+    designer = found["devnagri-workflow-designer"]
+    assert designer.context["model"] == "google:gemini-3.8-flash"
+    assert designer.context["tools"] == []
+    assert designer.context["plugins"] == []
     assert found["default-chatbot"].backend_id == "ChatbotAgent"
     knowledge_qa = found["knowledge-base-qa"]
     assert knowledge_qa.name == "知识库问答"
@@ -286,6 +291,83 @@ async def test_selected_plugins_assemble_independent_middlewares_in_registry_ord
     context.plugins = ["abridge"]
     selected = await graph._build_middlewares(context, object())
     assert [type(item.plugin) for item in selected if isinstance(item, PluginMiddleware)] == [AbridgePlugin]
+
+
+@pytest.mark.asyncio
+async def test_workflow_designer_exposes_only_memory_middleware_tools(monkeypatch):
+    """工作流设计 Agent 不得暴露文件、插件或协作工具。"""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from yuxi.modules.agents.runtime.agent_backends.chatbot import graph
+
+    def forbidden(*_args, **_kwargs):
+        raise AssertionError("workflow designer loaded an unrelated tool middleware")
+
+    memory = SimpleNamespace(tools=[SimpleNamespace(name="remember_memory")])
+    monkeypatch.setattr(graph, "create_tool_media_middleware", forbidden)
+    monkeypatch.setattr(graph, "create_agent_filesystem_middleware", forbidden)
+    monkeypatch.setattr(graph, "create_cooperation_middleware", forbidden)
+    monkeypatch.setattr(graph, "get_plugins", forbidden)
+    monkeypatch.setattr(graph, "create_memory_middleware", AsyncMock(return_value=memory))
+    monkeypatch.setattr(graph, "create_summary_middleware_from_context", lambda *_args, **_kwargs: object())
+    context = SimpleNamespace(agent_slug="devnagri-workflow-designer", workdir_relative_path="projects/test")
+
+    middlewares = await graph._build_middlewares(context, object())
+
+    assert memory in middlewares
+    assert context.middleware_tool_names == {"remember_memory"}
+
+
+@pytest.mark.asyncio
+async def test_workflow_designer_ignores_configured_runtime_tools(monkeypatch):
+    """即使配置中出现外部工具，设计 Agent 的构图也只接收空工具列表。"""
+    from types import SimpleNamespace
+    from unittest.mock import AsyncMock
+
+    from yuxi.modules.agents.runtime.agent_backends.chatbot import graph
+
+    captured = {}
+
+    def capture_agent(**kwargs):
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr(graph, "sync_agent_context_skills", AsyncMock(side_effect=AssertionError("skills loaded")))
+    monkeypatch.setattr(graph, "resolve_configured_runtime_tools", AsyncMock(side_effect=AssertionError("tools loaded")))
+    monkeypatch.setattr(graph, "_build_middlewares", AsyncMock(return_value=[]))
+    monkeypatch.setattr(graph, "create_agent_composite_backend", lambda _context: object())
+    monkeypatch.setattr(graph, "resolve_chat_model_spec", lambda spec: spec)
+    monkeypatch.setattr(graph, "load_chat_model", lambda **_kwargs: object())
+    monkeypatch.setattr(graph, "build_prompt_with_context", lambda _context: "planner prompt")
+    monkeypatch.setattr(graph, "get_langgraph_checkpointer", lambda _manager: None)
+    monkeypatch.setattr(graph, "create_agent", capture_agent)
+    context = SimpleNamespace(
+        _runtime_prepared=True,
+        agent_slug="devnagri-workflow-designer",
+        model="google:gemini-3.8-flash",
+        thread_id="planner-thread",
+        uid="planner-user",
+    )
+
+    await graph.ChatbotAgent().get_graph(context=context)
+
+    assert captured["tools"] == []
+
+
+def test_workflow_designer_prompt_does_not_disclose_filesystem():
+    """设计 Agent 的提示词不包含工作区路径或文件操作说明。"""
+    from types import SimpleNamespace
+
+    from yuxi.modules.agents.runtime.agent_backends.chatbot.prompt import build_prompt_with_context
+
+    context = SimpleNamespace(agent_slug="devnagri-workflow-designer", system_prompt="Return workflow JSON")
+
+    prompt = build_prompt_with_context(context)
+
+    assert "Return workflow JSON" in prompt
+    assert "/home/user" not in prompt
+    assert "execute" not in prompt
 
 
 def test_plugin_resource_discovery_rejects_undeclared_skill(tmp_path, monkeypatch):
