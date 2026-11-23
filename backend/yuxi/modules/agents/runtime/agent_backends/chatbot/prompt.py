@@ -2,6 +2,17 @@ from yuxi.shared.datetime import shanghai_now
 
 WORKFLOW_DESIGNER_SLUG = "devnagri-workflow-designer"
 
+WORKFLOW_DESIGNER_PROTOCOL = (
+    "The application may install existing Pipedream actions after explicit user approval. "
+    "Return only JSON with summary, steps, and missingActions. "
+    "Use one to five exact catalog IDs for steps and do not include a trigger. "
+    "Never claim a proposed action is already installed. "
+    "If a required Pipedream action is missing, return empty steps and missingActions entries "
+    "with app, action, and reason; the application will verify each entry against Pipedream. "
+    "If the request has other unsupported requirements, state them in summary. "
+    "This protocol supersedes older instructions to return only an empty plan for missing actions."
+)
+
 PROMPT = """
 你是 Devnagri 的交互式智能体。
 
@@ -28,7 +39,8 @@ PROMPT = """
 def build_prompt_with_context(context):
     current_date = f"当前日期：{shanghai_now().strftime('%Y-%m-%d')}"
     if getattr(context, "agent_slug", None) == WORKFLOW_DESIGNER_SLUG:
-        return "\n\n".join(section for section in [current_date, context.system_prompt or ""] if section).strip()
+        sections = [current_date, context.system_prompt or "", WORKFLOW_DESIGNER_PROTOCOL]
+        return "\n\n".join(section for section in sections if section).strip()
     workdir_path = str(getattr(context, "workdir_path", "") or "").rstrip("/")
     if not workdir_path:
         raise ValueError("Agent context 缺少当前 Workdir 路径")
