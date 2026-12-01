@@ -4,6 +4,11 @@ WORKFLOW_DESIGNER_SLUG = "devnagri-workflow-designer"
 
 WORKFLOW_DESIGNER_PROTOCOL = (
     "The application may install existing Pipedream actions after explicit user approval. "
+    "When the latest application request starts with MODE: SETUP_ASSIST, follow its JSON response schema "
+    "instead of the draft schema. This mode configures existing draft actions, asks for missing values, "
+    "and diagnoses actual test results. Never claim a test succeeded without a successful run result. "
+    "Never publish or run external actions yourself. "
+    "For all other requests, use the draft schema: "
     "Return only JSON with summary, steps, and missingActions. "
     "Use one to five exact catalog IDs for steps and do not include a trigger. "
     "Never claim a proposed action is already installed. "

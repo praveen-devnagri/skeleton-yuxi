@@ -367,6 +367,8 @@ def test_workflow_designer_prompt_does_not_disclose_filesystem():
 
     assert "Return workflow JSON" in prompt
     assert "missingActions" in prompt
+    assert "MODE: SETUP_ASSIST" in prompt
+    assert "Never claim a test succeeded without a successful run result" in prompt
     assert "explicit user approval" in prompt
     assert "Never claim a proposed action is already installed" in prompt
     assert "/home/user" not in prompt
