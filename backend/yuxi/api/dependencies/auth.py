@@ -157,6 +157,8 @@ def _api_key_route_permitted(api_key: APIKey, route_path: str) -> bool:
     permitted_root = "/api/v1/agents" if api_key.access_level == "agents" else None
     if permitted_root and (route_path == permitted_root or route_path.startswith(f"{permitted_root}/")):
         return True
+    if api_key.access_level == "agents" and route_path in KNOWLEDGE_TOOL_PATHS | {KNOWLEDGE_MCP_PATH, "/api/workspace/file"}:
+        return True
     if api_key.access_level == "knowledge" and route_path in KNOWLEDGE_TOOL_PATHS | {KNOWLEDGE_MCP_PATH}:
         return True
     return False
